@@ -11,7 +11,8 @@ there, ask once and use the answer for the rest of the session. Use the
 `currentDate` from the runtime for the folder name.
 
 ```
-00_scope.md           Phase 0 -- real diff, base-branch finding, size, commit hygiene
+00_scope.md           Phase 0 -- resolved settings, real diff, base-branch finding, size,
+                      commit hygiene
 00_rules.md           Phase 1 -- numbered convention checklist, each rule with its source,
                       ending with the Standing positions section
 01_approach.md        Phase 1.5 -- the sketch, written before the diff was read, and the

@@ -1,7 +1,7 @@
 # The approach pass
 
 Read this in Phase 1.5, to brief the approach agent. The agent gets this file's
-path, the real scope from Phase 0, and the path to `00_rules.md`.
+path, the real scope from Phase 0, the path to `00_rules.md`, and the settings.
 Do not give it findings, a hypothesis, or your reading of the diff.
 
 Line-level review takes the PR's framing as given: the goal it states, the
@@ -67,7 +67,9 @@ its merits like any other.
 
 Also check every claim the PR body makes about its own design ("replaces X",
 "none of them used Y", "covariance from the risk model") against the code, and
-list each mismatch.
+list each mismatch. With `--claims check`, extend this to every factual claim in
+the body, and add, for every new module, option, parameter and public helper,
+whether anything outside its own tests calls it.
 
 ## Stacks
 

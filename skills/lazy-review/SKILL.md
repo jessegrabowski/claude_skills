@@ -35,6 +35,29 @@ Arguments narrow the job. Handle these before planning:
 - `--depth quick` -- blockers only, skip phases 3 and 4, one artifact note.
 - `--no-post` -- stop after the payload; do not offer to submit.
 
+### Settings
+
+Four settings decide how hard the review pushes. The user picks them per review,
+and with none passed the review runs the `--standard` preset.
+
+| setting | values | effect |
+|---|---|---|
+| `--approach` | `ask` / `insist` / `off` | how Tier 0 findings are posted. `ask`: as questions or a stated tradeoff, event at most `COMMENT`. `insist`: as the verdict in the body, `REQUEST_CHANGES` when confirmed. `off`: skip Phase 1.5, for trivial diffs |
+| `--nits` | `none` / `grouped` / `all` | Tier 4 volume. `none`: only docs that became false and rule breaks that change behavior. `grouped`: one comment per site, except a mechanical convention at more than 10 sites, which becomes one body line. `all`: one comment per site at every count |
+| `--claims` | `trust` / `check` | `check` verifies every factual claim in the PR body against the code and asks of every new module, option and helper whether anything calls it |
+| `--prior` | `approve` / `neutral` | `approve` turns any event that would be `COMMENT` into `APPROVE` |
+
+A preset flag sets all four. A setting passed alongside a preset overrides it.
+
+| preset | for | approach | nits | claims | prior |
+|---|---|---|---|---|---|
+| `--engineer` | an author whose code is deliberate: design and bugs only | ask | none | trust | approve |
+| `--standard` (default) | | insist | grouped | trust | neutral |
+| `--sloppa` | an author whose code is unread model output: verify everything | insist | grouped | check | neutral |
+
+Record the resolved settings at the top of `00_scope.md`. They never appear in
+anything posted.
+
 ## Phase 0: establish the real scope
 
 Do this before reading a single line of code. It routinely changes the size of
@@ -119,7 +142,8 @@ Two minutes of their input reshapes the next hour.
 Read `references/audit-passes.md` for which passes fit what you found. The plan
 names every pass whose `SKILL.md` carries `disable-model-invocation: true`, because
 those cannot be loaded with the Skill tool and run only as Phase 4 describes. The
-plan always includes Phase 1.5.
+plan always includes Phase 1.5 unless `--approach off`, and states the resolved
+settings.
 
 When the review runs without sign-off (a batch of PRs, an unattended agent),
 Phase 1.5 still runs. It is the step that stands in for what the user would have
@@ -417,11 +441,15 @@ The exceptions are asks that cannot be anchored to a line, stated as the verdict
 - A base branch that needs retargeting, or a split -- "Retarget onto
   `perf/a4-lazy-figi-cache`, this re-presents #574." For a split, a table of PRs
   with line counts follows the one sentence.
-- A Tier 0 finding. The body states it in a few
+- A Tier 0 finding. With `--approach insist`, the body states it in a few
   sentences: what the premise or approach gets wrong, the evidence that shows it,
   and the design to rebuild around. This is the one body that may run to a short
   paragraph, because it replaces the inline comments the author would otherwise
-  spend a round on.
+  spend a round on. With `--approach ask`, the same content is a question or a
+  stated tradeoff, inline when it has an anchor and in the body when it does not.
+- With `--nits grouped`, each mechanical convention found at more than 10 sites:
+  one line naming the rule, the count and the files, in place of its inline
+  comments.
 
 Nothing else joins them.
 
@@ -453,11 +481,15 @@ site gets its own comment of about five words pointing back -- "duplicate
 how a review reaches a third of its comments under ten words, and they are the
 cheapest useful thing here.
 
-This holds at every count. Forty-six sites get forty-six comments, never one per
-file listing line numbers. A large count does not bury a blocker, because the
-event and the body name the blocker. The base branch doing the same thing
-elsewhere does not excuse a site either, because the rule judges the lines this
-PR adds.
+This holds at every count for findings in Tiers 0 to 3, and for Tier 4 up to
+the `--nits` setting. With `--nits all`, forty-six sites get forty-six comments,
+never one per file listing line numbers. With `--nits grouped`, a mechanical
+convention (keyword arguments, banners, spelling, docstring sections) at more
+than 10 sites moves to one body line, and the sites stay in `02_findings.md`. At
+10 or fewer it gets one comment per site. With `--nits none`, Tier 4 posts only
+docs that became false and rule breaks that change behavior. The base branch
+doing the same thing elsewhere does not excuse a site either, because the rule
+judges the lines this PR adds.
 
 So the target comes out of the shape of the set, not out of compression. If the
 draft has no comments under ten words, the usual cause is repeats that got merged,
@@ -725,17 +757,21 @@ basename somewhere in the notes and copied forward; anchors are repo-relative.
 ## Choosing the event
 
 `REQUEST_CHANGES` when a confirmed finding changes numbers, loses data, or breaks
-a caller, or when a confirmed Tier 0 finding says the problem or the approach
-is wrong.
+a caller, or, with `--approach insist`, when a confirmed Tier 0 finding says the
+problem or the approach is wrong. With `--approach ask`, a confirmed Tier 0
+finding makes the event `COMMENT`.
 
-`APPROVE`, with no body, when the findings are shape, conventions and nits, or
-when there are none. The author fixes those before merging without a second
+`APPROVE`, with no body unless the grouped nits need one, when the findings are
+shape, conventions and nits, or when there are none. The author fixes those before merging without a second
 round, and the user overrode a drafted `COMMENT` to this about thirty times. A
 `COMMENT` review leaves the PR in limbo and the user has to come back to it.
 
 `COMMENT` only when the review cannot decide without an answer from the author,
 such as an open question about intent that would turn into a blocker if answered
 one way. Say in the draft which answer flips it.
+
+With `--prior approve`, an event that would be `COMMENT` is `APPROVE` instead.
+`REQUEST_CHANGES` is unaffected.
 
 Put the event in the payload's `Event:` line. It is a proposal like the rest of
 the draft.

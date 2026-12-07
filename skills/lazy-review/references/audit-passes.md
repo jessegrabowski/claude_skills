@@ -30,7 +30,7 @@ upstream repo, and `humanizer` when the diff adds or rewrites prose docs.
 Say what you are *not* running, and why. "No new abstractions" is not a reason
 to skip a design pass on a diff that adds a module, a version copy or a data
 path. Phase 1.5 is not an audit pass and is not chosen here: it runs on every
-review.
+review unless `--approach off`.
 
 For a port from another repo, parity with the reference implementation settles
 whether the port is faithful. It does not settle whether the change is needed
