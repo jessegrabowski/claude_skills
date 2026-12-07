@@ -143,7 +143,8 @@ Read `references/audit-passes.md` for which passes fit what you found. The plan
 names every pass whose `SKILL.md` carries `disable-model-invocation: true`, because
 those cannot be loaded with the Skill tool and run only as Phase 4 describes. The
 plan always includes Phase 1.5 unless `--approach off`, and states the resolved
-settings.
+settings. The plan is written after the comps warmup (below), so the survey and
+the choice of passes start from the comps.
 
 When the review runs without sign-off (a batch of PRs, an unattended agent),
 Phase 1.5 still runs. It is the step that stands in for what the user would have
@@ -175,12 +176,27 @@ A memory note that tells the review to defer to someone on an area of code is a
 standing position too. It never drops a finding. A finding that contradicts it
 goes to the Design calls block (Phase 6) with the note named, and the user decides.
 
+### The comps warmup
+
+After the rules file and before the plan, gather the comps: the existing code,
+in this repo and its associated repos, that does what each part of the PR does.
+Read `references/comps.md` and launch its agents. Sub-agents are authorized for
+this step, and the search goes wide by default: consumers, producers, shared
+libraries, upstream libraries and git history, not only the PR's own repo. The
+agents write `01_comps.md`. Under `--depth quick` the warmup is skipped.
+
+Everything after this step reads `01_comps.md`: the plan, the approach agent,
+every explore agent and every pass. The plan names the comps it leans on. A pass
+that compares against peers (`when-in-rome`) takes the role comps as its `--like`
+list instead of choosing its own.
+
 ## Phase 1.5: purpose and approach
 
 Launch one agent with `references/approach-pass.md` as its brief, in the same
 batch as the Phase 2 explore agents. It writes a sketch of how the PR's goal
-should be met from the PR body, the base branch and `00_rules.md` before it reads
-the diff, then compares the diff with the sketch, and writes `01_approach.md`.
+should be met from the PR body, the base branch, `00_rules.md` and the goal comps
+before it reads the diff, then compares the diff with the sketch and the role
+comps, and writes `01_approach.md`.
 
 Its divergences are leads, each labeled L1 (problem), L2 (approach) or L3
 (tools) as the brief defines them. Verify each the same way as any agent's
@@ -231,8 +247,9 @@ While they run, do the mechanical work in Phase 3 rather than waiting.
 ### Briefing any agent
 
 Every brief, for an explore agent or a Phase 4 pass agent, carries the real scope,
-the path to `00_rules.md`, the questions, and how to read the code at the head ref
-without a checkout. It never carries findings so far, a list of "already known"
+the paths to `00_rules.md` and `01_comps.md`, the questions, and how to read the
+code at the head ref without a checkout. The comps are existing code, not findings,
+so they belong in every brief. It never carries findings so far, a list of "already known"
 items, or a hypothesis. An agent handed a list of answers searches only outside
 that list and comes back agreeing with it. Merge and deduplicate after the agents
 report, not before they start.
@@ -285,8 +302,8 @@ still gets checked, by a pass agent or by hand.
 
 ## Phase 4: the chosen passes
 
-Run what the user approved. Feed each pass the real scope, `00_rules.md`, and the
-concern from `$ARGUMENTS`.
+Run what the user approved. Feed each pass the real scope, `00_rules.md`,
+`01_comps.md`, and the concern from `$ARGUMENTS`.
 
 One agent per pass. Never run two passes in one agent, and never fold a pass into
 an explore agent or into the agent reviewing a whole PR. Each skill is built to

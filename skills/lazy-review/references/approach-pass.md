@@ -21,6 +21,7 @@ Read only these:
   the docs that describe them
 - the consumers of the touched code, in this repo and the repos that consume it
 - the **Standing positions** section of `00_rules.md`
+- the `## Goal comps` section of `01_comps.md`, which was built without the diff
 
 Do not open the diff, `git show <head>:<path>`, or the PR's file list in this
 stage. Answer each question in `01_approach.md` under `## Sketch`:
@@ -48,8 +49,9 @@ starting Stage 2.
 
 ## Stage 2: compare
 
-Now read the diff at the head ref. Under `## Divergences`, list every place
-where the PR differs from the sketch, with:
+Now read the diff at the head ref and the `## Role comps` section of
+`01_comps.md`. Under `## Divergences`, list every place where the PR differs from
+the sketch or from a consistent or majority comp, with:
 
 - the level: **L1** (the problem does not need solving here, or is already
   solved), **L2** (the approach, placement, data model or API shape), or **L3**

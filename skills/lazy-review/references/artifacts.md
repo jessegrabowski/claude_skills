@@ -15,6 +15,8 @@ there, ask once and use the answer for the rest of the session. Use the
                       commit hygiene
 00_rules.md           Phase 1 -- numbered convention checklist, each rule with its source,
                       ending with the Standing positions section
+01_comps.md           Phase 1 -- goal comps and role comps, each with ref, description and
+                      strength
 01_approach.md        Phase 1.5 -- the sketch, written before the diff was read, and the
                       divergences between it and the PR
 01_inventory.md       Phase 2 + 3 -- what was added, mechanical results, agent findings,

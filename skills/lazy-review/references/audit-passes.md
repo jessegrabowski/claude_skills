@@ -2,21 +2,25 @@
 
 Read this in Phase 1, when proposing the plan.
 
-The default set is `code-review`, `improve-code` and `improve-tests`. In the 15
+The default set is `code-review`, `improve-code`, `improve-tests` and
+`when-in-rome`, with `when-in-rome` given the role comps from `01_comps.md` as its
+`--like` list. In the 15
 reviews that saved per-pass reports, those three produced most of what reached a
 payload (about 38, 27 and 19 posted comments). The `audit:*` passes beside them
 added almost nothing: `exception-flow-analysis` reported nothing in 7 runs,
 `code-quality-metrics-standards` one finding that was not posted, and every
 finding from `testing-implementation` duplicated `improve-tests`. `when-in-rome`
-mostly duplicated `improve-code`, and `humanizer` earned its place only where it
+mostly duplicated `improve-code` when it picked its own nearby exemplars. Run on
+wide comps it found what the others could not: a schema change routed through a
+DDL path no consumer reads, a hand-copied validator rule shared by eight
+variants. `humanizer` earned its place only where it
 caught docs that had become false, not on style.
 
 So propose an `audit:*` pass only when the diff carries the specific risk in the
-table below and the default three would not cover it, and say what it is
+table below and the default set would not cover it, and say what it is
 expected to find that they would not. `audit:initial-security-analysis` is the
 one worth proposing whenever code is reachable from a request or handles
-credentials. Propose `when-in-rome` for a contributor new to the repo or an
-upstream repo, and `humanizer` when the diff adds or rewrites prose docs.
+credentials. Propose `humanizer` when the diff adds or rewrites prose docs.
 
 | what the diff contains | pass worth proposing |
 |---|---|
