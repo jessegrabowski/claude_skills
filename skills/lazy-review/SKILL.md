@@ -155,6 +155,13 @@ Ask each agent for the things you cannot cheaply get yourself:
   whether the universe at t is the universe that existed then. Look-ahead and
   survivorship read as plausible code and were missed by every pass that was not
   asked about them directly
+- For a fix, guard or fallback the PR adds: how many production rows, dates or
+  callers reach the state it handles, as a count. A fix for a state that never
+  occurs is code the user will delete, the same as a guard the review proposes
+- For every new output (a column, table, field, function, option): who reads it
+  outside the PR's own tests, in this repo and in the repos that consume it
+- For a port from another repo: whether the reason for the upstream change holds
+  here. Parity with the reference shows the port is faithful, not that it is needed
 
 Two rules. Agents locate and report; they do not review -- the judgment is yours.
 And when an agent reports something load-bearing that it flags as unverified,
