@@ -56,7 +56,9 @@ List the open PRs (`gh pr list --state open`) and test the plausible ancestors.
 This costs one command and is the highest-value thing in the whole skill. When
 several PRs in a stack are up for review, review them bottom-up, and attribute
 each finding to the PR whose diff introduced the line, not to the tip that shows
-it.
+it. Run Phase 1.5 once for the whole stack before any per-PR review starts, so
+one review sees the stack's design: two PRs building the same thing, a later PR
+undoing an earlier one, or a stack whose premise the repo does not need.
 
 Then look for earlier rounds: any `PR_Review_<n>_*` or `Fresh_Review_<n>_*` folder
 for this PR under the review root and the review archive, and the user's own
@@ -92,7 +94,10 @@ is a claim, and some of those claims turn out false. A thread whose fix was not
 made gets a reply in that thread, not a new comment.
 
 New comments in a re-review are limited to blockers, regressions the fixes
-introduced, and earlier findings that turned out wrong. The first round's nits
+introduced, earlier findings that turned out wrong, and Tier 0 findings. Run
+Phase 1.5 again, because no earlier round may have asked it. A design question the
+author asked on the PR that no round has answered is a Tier 0 finding in its own
+right. The first round's nits
 and taste do not come back in new words. In the reviews this skill learned from,
 second-round drafts of 8, 15 and 16 comments were posted as 4, 3 and 1.
 
@@ -113,7 +118,12 @@ Two minutes of their input reshapes the next hour.
 
 Read `references/audit-passes.md` for which passes fit what you found. The plan
 names every pass whose `SKILL.md` carries `disable-model-invocation: true`, because
-those cannot be loaded with the Skill tool and run only as Phase 4 describes.
+those cannot be loaded with the Skill tool and run only as Phase 4 describes. The
+plan always includes Phase 1.5.
+
+When the review runs without sign-off (a batch of PRs, an unattended agent),
+Phase 1.5 still runs. It is the step that stands in for what the user would have
+said about the PR's purpose.
 
 ### The rules file
 
@@ -130,6 +140,30 @@ into the repo:
 The user's conventions are the standard for the review. A rule that lives only in
 memory or `CLAUDE.md` is a stated rule, and a finding against it is a convention
 finding like any other. Never drop one because the repo does not write it down.
+
+End `00_rules.md` with a `## Standing positions` section: the design positions the
+user has stated in memory and `CLAUDE.md`, as opposed to style rules. Which layer
+owns data transformations, fixes as defaults over flags, which repo holds business
+logic. Each one with its source. The approach agent reads this section and nothing
+else of yours, so a position missing here is a position Phase 1.5 cannot apply.
+
+A memory note that tells the review to defer to someone on an area of code is a
+standing position too. It never drops a finding. A finding that contradicts it
+goes to the Design calls block (Phase 6) with the note named, and the user decides.
+
+## Phase 1.5: purpose and approach
+
+Launch one agent with `references/approach-pass.md` as its brief, in the same
+batch as the Phase 2 explore agents. It writes a sketch of how the PR's goal
+should be met from the PR body, the base branch and `00_rules.md` before it reads
+the diff, then compares the diff with the sketch, and writes `01_approach.md`.
+
+Its divergences are leads, each labeled L1 (problem), L2 (approach) or L3
+(tools) as the brief defines them. Verify each the same way as any agent's
+report. A confirmed L1 or L2 divergence where the PR's choice is worse is a
+Tier 0 finding. A confirmed L3 divergence is Tier 0 when it makes most of the
+diff unnecessary, and Tier 2 otherwise. An `open` divergence that survives your own
+reading is a Tier 0 question (Phase 6).
 
 ## Phase 2: explore in parallel
 
@@ -254,6 +288,11 @@ deviation the exemplar shares. Code copied from a sibling that breaks a rule in
 `00_rules.md` is still a convention finding. Record "same in `<sibling>`" in the
 notes and keep the finding.
 
+Every item in a pass report becomes a finding in `02_findings.md` with a
+disposition, the design sections included ("Design smells", "themes",
+structural proposals). Those sections are where most L2 material in past reviews
+surfaced, and most of it vanished between the pass report and the findings note.
+
 Before Phase 5, check each pass report against what it should have covered. A pass
 that returns nothing new on a diff of more than a few hundred lines gets re-read,
 not accepted.
@@ -270,17 +309,32 @@ verified before the review, or it gets dropped. It does not get downgraded into 
 question -- a question is for what the code cannot answer, not for a hunch you ran
 out of time to check.
 
+This applies to Tiers 1 to 4. A Tier 0 finding that code reading cannot settle,
+such as whether a model is identified or whether a consumer will ever exist, is
+posted as a question that carries its evidence (Phase 6). Every other suspected
+Tier 0 finding is verified or dropped like the rest.
+
 Every finding ends with a disposition: the payload id it became, held for
 clearance, or dropped with the reason in one clause. A dropped blocker needs the
-reason most, because the event was chosen on its account.
+reason most, because the event was chosen on its account. "The PR body explains
+it" is never a reason to drop a Tier 0 finding, because an explained design
+choice is exactly what Tier 0 judges.
 
 A defensive guard is a finding only when some input that reaches the code can
 trip it. Proposing a check, a validation or a test for a state no caller can
 produce adds code the user will delete. "Can this fire?" applies to the review's
-own suggestions as much as to the author's code.
+own suggestions as much as to the author's code, including the fix the PR itself
+exists for. The rule is about guards. A design hazard in shared machinery
+(a binder every later query goes through, a helper the stack builds on, a
+protocol other families implement) is a finding before its first caller arrives.
 
 Sort findings by what they cost:
 
+0. **Wrong problem or wrong approach.** The problem does not occur or is already
+   solved, the approach conflicts with a contract or standing position of the
+   repo, or a different design makes most of the diff unnecessary. These come
+   from Phase 1.5 and outrank everything below, because line-level fixes to code
+   that should not exist are wasted work for the author.
 1. **Changes numbers without crashing.** Silent wrong answers in code someone
    will act on. These are the blockers, and they are why the review exists.
 2. **Blocks a fix.** Untestable code, an unimportable module, a 1000-line
@@ -291,8 +345,10 @@ Sort findings by what they cost:
    down or only the user's `CLAUDE.md` and memory do. Count the sites in the notes.
    The comment names the rule and the site it sits on.
 
-Close `02_findings.md` with a coverage table: one row per rule in `00_rules.md`,
-marked checked, not applicable, or not checked, with how it was checked. Show the
+Close `02_findings.md` with a coverage table. Its first three rows are always
+**problem**, **approach** and **tools**, each marked with how Phase 1.5 settled
+it. After them comes one row per rule in `00_rules.md`, marked checked, not
+applicable, or not checked, with how it was checked. Show the
 not-checked rows to the user with the draft. A rule nobody checked is a gap in the
 review, and the user decides whether it matters.
 
@@ -322,8 +378,9 @@ it. A six-word comment on the right line is the cheapest useful thing this skill
 produces, and thirty of those are a worklist, not a form letter.
 
 What the gate does exclude is a finding whose action is a judgment rather than an
-edit. "Split this into five PRs" and "move these 3,154 lines to their own PR" are
-asks; they go in the body. If you find yourself moving an anchored finding into
+edit. "Split this into five PRs", "move these 3,154 lines to their own PR" and
+"reconsider the premise" are asks, and they go in the body. If you find yourself
+moving an anchored finding into
 the body to shorten the list, you are trading the author's attention for your own
 sense of tidiness.
 
@@ -355,10 +412,18 @@ robot narrating its own review, and the inline comments already carry every
 finding. If the body names a blocker, it names it by its anchor, in a few words,
 so the author knows which thread to open first.
 
-The one exception is an ask that cannot be anchored to a line: a base branch that
-needs retargeting, or a split. Then the body is that ask, stated as the verdict --
-"Retarget onto `perf/a4-lazy-figi-cache`, this re-presents #574." For a split, a
-table of PRs with line counts follows the one sentence. Nothing else joins it.
+The exceptions are asks that cannot be anchored to a line, stated as the verdict:
+
+- A base branch that needs retargeting, or a split -- "Retarget onto
+  `perf/a4-lazy-figi-cache`, this re-presents #574." For a split, a table of PRs
+  with line counts follows the one sentence.
+- A Tier 0 finding. The body states it in a few
+  sentences: what the premise or approach gets wrong, the evidence that shows it,
+  and the design to rebuild around. This is the one body that may run to a short
+  paragraph, because it replaces the inline comments the author would otherwise
+  spend a round on.
+
+Nothing else joins them.
 
 Review coverage, skipped tests, and unverified claims go to the user in chat and
 to `02_findings.md`. They never go in the body.
@@ -430,12 +495,23 @@ mark.
 
 Before asking "intended?" about a behavior change, read the PR body and the
 commit messages. The questions that drew pushback asked about changes the author
-had made on purpose and explained.
+had made on purpose and explained. That rule is about whether a change was
+deliberate. Whether a deliberate design is right is a Tier 0 question, and the
+explanation in the PR body is the thing it answers.
 
 A question is not a softened instruction and never a finding you failed to
-verify. A suspected finding gets verified or dropped. Turning it into a question
-is the single most likely way this skill degrades, because a question costs
-nothing to write and looks like diligence.
+verify. A suspected Tier 1 to 4 finding gets verified or dropped. Turning it into
+a question is the single most likely way this skill degrades, because a question
+costs nothing to write and looks like diligence.
+
+**The design question.** The Tier 0 exception: a question about the premise or
+approach that code reading cannot settle. It carries the evidence that raised it
+in one sentence, because without it the author has nothing to answer against.
+The edit-to-question ratio above describes Tiers 1 to 4 and does not limit these.
+
+> `h=1` was never backtested and is three quarters of the nightly solve time. Why run it?
+
+> `straights_input.recovery_rate` equals this map on every row since 2020-01-02. What does the map add?
 
 Ask for one remedy. "Make it point-in-time or say so in the runbook" lets the
 author take the cheaper branch, and authors did, every time. When documenting
@@ -507,24 +583,35 @@ right for a first-time contributor. They are also where a model is most likely t
 explain something wrong at length, or explain something the author already knows.
 Default to the short form and offer the long one beside it.
 
-**Taste.** A finding whose whole content is that a name, a layout, or an API shape
-is worse than an alternative, with no failure behind it and no rule in
+**Taste.** A finding whose whole content is that a name or a layout is worse
+than an equivalent alternative, with no failure behind it and no rule in
 `00_rules.md` behind it. A finding a rule covers is a convention finding, not taste.
+An API shape, a data model, a placement, or a duplication with a named way for
+the copies to drift is a design finding, judged in Tier 0 or Tier 2, and never
+screened here.
 State it impersonally and concretely -- "`unc` is too abbreviated,
 `unconstrained`" -- and group these together when you show the draft.
 
 Screen each taste item before holding it. Drop it when it rests on the review's
 own idea of good practice rather than on a failure or on the user's standards:
 rigor the code's purpose does not call for (report scripts, one-off tooling),
-abstraction or deduplication where the repo duplicates on purpose, a guard for a
-state no caller produces, or a choice between equivalent options that no stated
-rule decides. Every taste comment the user cut in past reviews had one of those
+a guard for a state no caller produces, or a choice between equivalent options
+that no stated rule decides. Every taste comment the user cut in past reviews had one of those
 shapes, and the user cleared the rest about twice as often as cutting them. So
 show the survivors as posting unless cut: the user strikes the ones that go, and
 silence is clearance.
 
 Teaching comments still need an explicit yes. Everything else follows the normal
 Phase 7 authorization.
+
+### Design calls
+
+Every Tier 0 finding, every other finding about approach or tool choice that
+would not otherwise be posted, and every finding that contradicts a deference
+note in `00_rules.md` goes in a `## Design calls` block of the payload, with `D`
+ids and its drafted comment or body text. The proposed event assumes they post. Nothing at this depth is routed to the user alone: a "decision for
+the user", a "project call" or a "maintainer call" is a Design call with a
+draft the user can post. Design calls post unless cut, the same as taste.
 
 
 ### Examples
@@ -618,10 +705,10 @@ comment is important enough to post, say it straight.
 
 **Show the full draft and get explicit authorization before posting.** A review
 notifies the author immediately and a `REQUEST_CHANGES` blocks their merge. Show
-the teaching comments and the taste comments as their own block, separate from
-the rest. On the go-ahead, move every taste comment the user did not strike and
-every teaching comment the user cleared into the inline-comments table, and drop
-the others. "Post
+the Design calls first, then the teaching comments and the taste comments, each
+as its own block, separate from the rest. On the go-ahead, move every Design call
+and taste comment the user did not strike, and every teaching comment the user
+cleared, into the inline-comments table or the body, and drop the others. "Post
 the review" in the original request is not standing permission -- show the body,
 the comment count, and the event, then wait for a clear go-ahead. This holds even
 when you are confident the draft is right.
@@ -638,7 +725,8 @@ basename somewhere in the notes and copied forward; anchors are repo-relative.
 ## Choosing the event
 
 `REQUEST_CHANGES` when a confirmed finding changes numbers, loses data, or breaks
-a caller.
+a caller, or when a confirmed Tier 0 finding says the problem or the approach
+is wrong.
 
 `APPROVE`, with no body, when the findings are shape, conventions and nits, or
 when there are none. The author fixes those before merging without a second

@@ -12,7 +12,10 @@ there, ask once and use the answer for the rest of the session. Use the
 
 ```
 00_scope.md           Phase 0 -- real diff, base-branch finding, size, commit hygiene
-00_rules.md           Phase 1 -- numbered convention checklist, each rule with its source
+00_rules.md           Phase 1 -- numbered convention checklist, each rule with its source,
+                      ending with the Standing positions section
+01_approach.md        Phase 1.5 -- the sketch, written before the diff was read, and the
+                      divergences between it and the PR
 01_inventory.md       Phase 2 + 3 -- what was added, mechanical results, agent findings,
                       convention_check.py leads kept or dropped
 02_findings.md        Phase 4 + 5 -- consolidated findings, severity, confidence, and the
@@ -60,14 +63,21 @@ Event: APPROVE
 |---|---|---|---|
 | C01 | `path/to/file.py` | 581 | what to do ... |
 
+## Design calls
+
+| D01 | body | - | premise ask, posts unless cut ... |
+| D02 | `path/to/file.py` | 140 | approach question, posts unless cut ... |
+
 ## Held for clearance
 
 | H01 | `path/to/file.py` | 90 | taste comment awaiting the user ... |
 ```
 
-Only rows under `## Inline comments` are posted. Held comments take `H` ids and
-live in their own section. When the user clears one, move it into the
-inline-comments table with the next `C` id. Ids run without gaps, and every
+Only rows under `## Inline comments` are posted, and the body is only what sits
+in the `## Review body` blockquote. Design calls take `D` ids and held comments
+take `H` ids, each in their own section. A Design call whose path is `body` is
+review-body text. When the user clears a row or does not cut it, move it into
+the inline-comments table with the next `C` id, or into the body blockquote. Ids run without gaps, and every
 finding in `02_findings.md` ends with a disposition: the `C` or `H` id it became,
 or `dropped` with a reason. A finding that disappears between the findings note
 and the payload with no disposition is a bookkeeping failure, and a blocker
@@ -87,10 +97,12 @@ What you validate is what you post, so edit the payload rather than the API call
 compared:
 
 ```
+## Tier 0: wrong problem or approach
 ## Tier 1: changes numbers
 ## Tier 2: blocks a fix
 ## Tier 3: shape
 ## Tier 4: conventions
+## Design calls
 ## Held for clearance
 ## Dropped
 ## Not verified
@@ -101,4 +113,5 @@ A tier with nothing in it says "None." under its heading. Each finding opens wit
 `confirmed` or `suspected` and closes with its disposition. `## Dropped` lists
 each dropped finding with the reason in one clause. `## Not verified` holds what
 the review could not check, such as production numbers, suites that could not run
-and downstream repos not read, and `## Coverage` is the rule coverage table.
+and downstream repos not read, and `## Coverage` is the coverage table: problem, approach and tools first, then
+one row per rule.

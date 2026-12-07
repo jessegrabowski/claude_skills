@@ -22,12 +22,20 @@ upstream repo, and `humanizer` when the diff adds or rewrites prose docs.
 |---|---|
 | library/shared code, big functions, god objects | `audit:code-quality-metrics-standards` |
 | near-duplicate scripts or copy-paste siblings | `audit:code-duplication-detection` |
-| new abstractions, class hierarchies, plugin shapes | `audit:solid-principles`, `audit:design-pattern-implementation` |
+| a new module, package, family or version, a new data path, or shared machinery others will build on | `audit:solid-principles`, `audit:design-pattern-implementation` |
 | error paths, retries, fallbacks, silent defaults | `audit:error-handling-resilience` |
 | naming churn, unclear identifiers | `audit:readability-and-naming` |
 | anything reachable from a request, or handling credentials | `audit:initial-security-analysis` first, then the narrow security passes |
 
-Say what you are *not* running, and why.
+Say what you are *not* running, and why. "No new abstractions" is not a reason
+to skip a design pass on a diff that adds a module, a version copy or a data
+path. Phase 1.5 is not an audit pass and is not chosen here: it runs on every
+review.
+
+For a port from another repo, parity with the reference implementation settles
+whether the port is faithful. It does not settle whether the change is needed
+here or whether the upstream design fits this repo. Those are Phase 1.5
+questions, and a plan that relies on parity alone leaves them unasked.
 
 Every `audit:*` pass is marked `disable-model-invocation: true`, so the Skill tool
 refuses it. Say so in the plan. Once the user approves one, its agent reads
