@@ -187,8 +187,6 @@ Put anything I might open, run, or read again where I can see it: scripts in the
 
 `~/data/` holds data only. No plots, reports, or scratch files go there.
 
-Git-excluded directories such as `planning/` and `audits/` vanish with a worktree. Tooling worth keeping goes in `scripts/` or `tests/`.
-
 Never overwrite a previous run's outputs. A re-run after any change is a new experiment in its own directory.
 
 Show figures as matplotlib PNGs, never as HTML artifacts.

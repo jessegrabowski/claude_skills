@@ -6,7 +6,7 @@ paths:
 
 # Tests
 
-Test behavior that has a plausible failure mode. One-line changes, version pins, config entries, pass-through wiring, and scripts under `scripts/` or `audits/` get no tests, because the run that needed them is the verification.
+Test behavior that has a plausible failure mode. One-line changes, version pins, config entries, pass-through wiring, and scripts under `scripts/` get no tests, because the run that needed them is the verification.
 
 Do not compare a refactored function against a pinned copy of its old body. The existing behavior tests already cover the refactor.
 
