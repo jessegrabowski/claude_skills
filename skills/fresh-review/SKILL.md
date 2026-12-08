@@ -76,7 +76,12 @@ Write the review folder to
 
 `<review-root>` is the same machine-local root `lazy-review` uses. Take it from `CLAUDE.local.md`; if it isn't set there, ask once. `<pr-or-branch>` is the PR number when there is one, otherwise the branch name with `/` replaced by `-`. Use the runtime's current date. If the folder exists, append `_2`, `_3`, and so on. Never overwrite an earlier review.
 
-Before writing, archive the repo's finished reviews exactly as `lazy-review` does in `../lazy-review/references/artifacts.md` ("Archiving older reviews"): every folder in `<review-root>/<repo>/` whose PR is merged or closed moves to `<review-archive>/<repo>/`, and folders with an open PR or no PR stay.
+Before writing, archive the repo's finished reviews. `<review-archive>` is set next to `<review-root>` in `CLAUDE.local.md`. If it isn't set, skip this step and say so. Every folder in `<review-root>/<repo>/` whose PR is merged or closed moves to `<review-archive>/<repo>/`, and folders with an open PR or no PR stay. Never overwrite a folder already in the archive. Find each folder's PR this way:
+
+- `Fresh_Review_<num>_...` belongs to PR `<num>`. Check its state with `gh pr view <num> --repo <owner/name> --json state`.
+- `Fresh_Review_<branch>_<date>` belongs to the PR that merged the reviewed work, which a branch name alone cannot identify. Branch names get reused, and a review of uncommitted work on the default branch names a branch that every PR in the repo's history may share. List the PRs merged on or after the review date with `gh pr list --repo <owner/name> --state merged --search "merged:>=<date>" --json number,headRefName,createdAt,files`. Keep those created on or after the review date whose changed files include the files the folder's `00_brief.md` puts in scope. When the brief names a feature branch, also require that branch as `headRefName`. Exactly one PR left means it is the folder's PR. None or several means the folder stays where it is, and the hand-back names it as unresolved.
+
+A `Fresh_Review_<branch>_...` folder that resolves to a merged or closed PR moves under the name `Fresh_Review_<num>_<date>`. Then grep the vault for wikilinks to the old folder name, skipping `.obsidian/`, and rewrite them to the new name. Report what moved and what was renamed in one line.
 
 ```
 00_brief.md    the exact brief sent to the reviewer, plus repo, base, head SHA, depth

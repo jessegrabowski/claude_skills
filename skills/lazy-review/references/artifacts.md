@@ -34,19 +34,35 @@ find them there.
 ## Archiving older reviews
 
 Before writing the new folder, move the repo's finished reviews out of the way.
-Every folder already in `<review-root>/<repo>/` belongs to a PR: the number in
-`PR_Review_<num>_...` or `Fresh_Review_<num>_...`, or, for
-`Fresh_Review_<branch>_...`, the PR opened from the branch its `00_brief.md`
-names. Look each one up with a single command, `gh pr view <num> --repo
-<owner/name> --json state` or `gh pr list --repo <owner/name> --head <branch>
---state all --json number,state`. Move every folder whose PR is `MERGED` or
-`CLOSED` to `<review-archive>/<repo>/`, and never overwrite a folder already
-there. Leave a folder in place when its PR is open or when no PR exists.
+Move every folder in `<review-root>/<repo>/` whose PR is `MERGED` or `CLOSED`
+to `<review-archive>/<repo>/`, and never overwrite a folder already there.
+Leave a folder in place when its PR is open or when no PR exists. Find each
+folder's PR this way:
+
+- `PR_Review_<num>_...` and `Fresh_Review_<num>_...` belong to PR `<num>`.
+  Check its state with `gh pr view <num> --repo <owner/name> --json state`.
+- `Fresh_Review_<branch>_<date>` belongs to the PR that merged the reviewed
+  work, which a branch name alone cannot identify. Branch names get reused, and
+  a review of uncommitted work on the default branch names a branch that every
+  PR in the repo's history may share. List the PRs merged on or after the
+  review date with `gh pr list --repo <owner/name> --state merged --search
+  "merged:>=<date>" --json number,headRefName,createdAt,files`. Keep those
+  created on or after the review date whose changed files include the files the
+  folder's `00_brief.md` puts in scope. When the brief names a feature branch,
+  also require that branch as `headRefName`. Exactly one PR left means it is
+  the folder's PR. None or several means the folder stays where it is, and the
+  report names it as unresolved.
+
+A `Fresh_Review_<branch>_...` folder that resolves to a merged or closed PR
+moves under the name `Fresh_Review_<num>_<date>`. Then grep the vault for
+wikilinks to the old folder name, skipping `.obsidian/`, and rewrite them to
+the new name.
 
 `<review-archive>` is machine-local, set next to `<review-root>` in
 `CLAUDE.local.md`. If it isn't set, skip this step and say so. Wikilinks into a
-moved folder keep resolving, because Obsidian matches `Reviews/<repo>/...`
-against the end of the full path. Report what moved in one line.
+folder that moves without a rename keep resolving, because Obsidian matches
+`Reviews/<repo>/...` against the end of the full path. Report what moved and
+what was renamed in one line.
 
 `03_review_payload.md` is the file `review_payload.py` reads, so its shape is
 fixed:
