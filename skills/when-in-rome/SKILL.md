@@ -1,6 +1,6 @@
 ---
 name: when-in-rome
-description: Idiom-conformance audit -- reads at least two peer files in the current project, derives the codebase's own conventions (naming, module layout, typing, error handling, local helpers, test idioms), and evaluates the scoped files against them. Reports Reinvention / Deviation / Tension findings and offers to apply them. Pass `--like <paths>` to name the exemplar files yourself, and `--apply` to apply directly instead of asking first. Use whenever the question is whether code fits the repo it lives in -- "does this match how the rest of the codebase does it", "make this look like it belongs here", "is this idiomatic for this project", contributing to an unfamiliar or upstream repo, or a PR that a maintainer might bounce for not following house style.
+description: Idiom-conformance audit -- reads at least two peer files in the current project, derives the codebase's own conventions (naming, module layout, typing, error handling, local helpers, test idioms), and evaluates the scoped files against them. Reports Reinvention / Deviation / Tension findings, saves a structured record to the Obsidian vault, and offers to apply them. Pass `--like <paths>` to name the exemplar files yourself, and `--apply` to apply directly instead of asking first. Use whenever the question is whether code fits the repo it lives in -- "does this match how the rest of the codebase does it", "make this look like it belongs here", "is this idiomatic for this project", contributing to an unfamiliar or upstream repo, or a PR that a maintainer might bounce for not following house style.
 metadata:
   tags: [code-style, idioms, consistency, code-quality, audit]
 ---
@@ -163,3 +163,7 @@ By default, offer to apply, per tier. Under `--apply`, apply Reinvention and Dev
 - **Tension** findings are never applied without the user's per-finding decision, and `--apply` does not change that.
 
 After applying anything, run the test suite for the touched modules and report the result against a baseline taken before the first edit.
+
+## Saving the record
+
+Every run writes one note to the vault, in the location and format set out in `references/record.md`, and updates each finding's outcome as the user decides. The record is the only write this skill makes outside the repository, and it does not depend on `--apply`.
