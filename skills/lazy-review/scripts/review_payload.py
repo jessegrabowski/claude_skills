@@ -31,6 +31,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from pathlib import Path
 
 ROW = re.compile(r"^\|\s*(C\d+)\s*\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|\s*(.*?)\s*\|\s*$")
 EVENT = re.compile(r"^Event:\s*(\w+)\s*$", re.MULTILINE)
@@ -90,7 +91,7 @@ def section(src: str, heading: str) -> str | None:
 
 def parse_payload(path: str) -> tuple[str, str, list[dict]]:
     """Return (event, review_body, comments) from the payload note."""
-    src = open(path).read()
+    src = Path(path).read_text()
 
     event_match = EVENT.search(src)
     if not event_match or event_match.group(1) not in EVENTS:
