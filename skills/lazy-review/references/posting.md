@@ -37,9 +37,10 @@ time, edit the payload and post it. Never fall back to a raw `gh api` call to
 get an empty body or a different event, because the note then stops matching
 what was posted.
 
-Only rows under `## Inline comments` are posted. The script names any `C` row it
-found elsewhere in the note, so a held comment the user cleared has to be moved
-into that section first.
+Only rows under `## Inline comments` are posted, with ids starting `C`, or `N` for
+a re-review's new comments. The script names any such row it found elsewhere in
+the note, so a held comment the user cleared has to be moved into that section
+first.
 
 Three things the script handles that are easy to get wrong by hand.
 

@@ -7,6 +7,8 @@ under `## Inline comments`, a table whose rows look like
 
     | C01 | `path/to/file.py` | 581 | what to do ... |
 
+Ids start with C, or with N for a re-review's new comments.
+
 Only rows inside the `## Inline comments` section are posted. Held, dropped and
 clearance tables elsewhere in the note are never read.
 
@@ -33,7 +35,7 @@ import tempfile
 import time
 from pathlib import Path
 
-ROW = re.compile(r"^\|\s*(C\d+)\s*\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|\s*(.*?)\s*\|\s*$")
+ROW = re.compile(r"^\|\s*([CN]\d+)\s*\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|\s*(.*?)\s*\|\s*$")
 EVENT = re.compile(r"^Event:\s*(\w+)\s*$", re.MULTILINE)
 EVENTS = ("REQUEST_CHANGES", "COMMENT", "APPROVE")
 BODY_LIMIT = 65536
