@@ -9,8 +9,19 @@ under `## Inline comments`, a table whose rows look like
 
 Ids start with C, or with N for a re-review's new comments.
 
-Only rows inside the `## Inline comments` section are posted. Held, dropped and
-clearance tables elsewhere in the note are never read.
+A re-review's replies to existing threads go under `## Thread replies`, one row
+per reply, naming the id of the thread's root comment (text after the id in that
+cell is ignored):
+
+    | R01 | 4829693866 (model.py:70) | what to do ... |
+
+Only rows inside those two sections are posted. Held, dropped and clearance
+tables elsewhere in the note are never read.
+
+`post` sends the replies first, then the review. A reply already on its thread
+with the same body is skipped, so running `post` again after a failure resumes
+without double-posting. GitHub files each REST reply under an empty COMMENTED
+review of its own, and the duplicate-review guard ignores those.
 
 Two subcommands:
 
@@ -36,6 +47,7 @@ import time
 from pathlib import Path
 
 ROW = re.compile(r"^\|\s*([CN]\d+)\s*\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|\s*(.*?)\s*\|\s*$")
+REPLY_ROW = re.compile(r"^\|\s*(R\d+)\s*\|\s*(\d+)[^|]*\|\s*(.*?)\s*\|\s*$")
 EVENT = re.compile(r"^Event:\s*(\w+)\s*$", re.MULTILINE)
 EVENTS = ("REQUEST_CHANGES", "COMMENT", "APPROVE")
 BODY_LIMIT = 65536
@@ -146,6 +158,100 @@ def parse_payload(path: str) -> tuple[str, str, list[dict]]:
     return event, body, comments
 
 
+def parse_replies(path: str) -> list[dict]:
+    """Return the thread replies from the payload note's `## Thread replies` table."""
+    src = Path(path).read_text()
+    replies = []
+    seen = set()
+    for line in (section(src, "Thread replies") or "").splitlines():
+        m = REPLY_ROW.match(line)
+        if not m:
+            continue
+        rid, root_id, text = m.groups()
+        if rid in seen:
+            raise SystemExit(f"{path}: duplicate reply id {rid}")
+        seen.add(rid)
+        text = text.replace("<br>", "\n").replace(r"\|", "|").strip()
+        replies.append({"rid": rid, "root_id": int(root_id), "body": text})
+    stray = [
+        m.group(1)
+        for line in src.splitlines()
+        if (m := REPLY_ROW.match(line)) and m.group(1) not in seen
+    ]
+    if stray:
+        print(
+            f"not posted, outside '## Thread replies': {', '.join(stray)}",
+            file=sys.stderr,
+        )
+    return replies
+
+
+def review_comments(repo: str, pr: int) -> list[dict]:
+    """Every review comment on the PR, replies included."""
+    return json.loads(gh("api", f"/repos/{repo}/pulls/{pr}/comments", "--paginate"))
+
+
+def check_replies(replies: list[dict], existing: list[dict]) -> list[str]:
+    """Return a human-readable problem per bad reply; empty list means good."""
+    by_id = {c["id"]: c for c in existing}
+    problems = []
+    for r in replies:
+        root = by_id.get(r["root_id"])
+        if root is None:
+            problems.append(f"{r['rid']}  {r['root_id']}  -- no review comment with that id")
+        elif root.get("in_reply_to_id"):
+            problems.append(
+                f"{r['rid']}  {r['root_id']}  -- is itself a reply, use its root "
+                f"{root['in_reply_to_id']}"
+            )
+        if not r["body"]:
+            problems.append(f"{r['rid']}  -- empty body")
+        if "<br>" in r["body"] or r"\|" in r["body"]:
+            problems.append(f"{r['rid']}  -- unconverted table markup left in body")
+        if len(r["body"]) > BODY_LIMIT:
+            problems.append(f"{r['rid']}  -- body is {len(r['body'])} chars, limit {BODY_LIMIT}")
+    return problems
+
+
+def is_reply_carrier(review: dict) -> bool:
+    """Whether a review is the empty COMMENTED shell GitHub files a REST reply under."""
+    return review["state"] == "COMMENTED" and not review.get("body")
+
+
+def reply_landed(reply: dict, comments: list[dict], login: str) -> bool:
+    return any(
+        c.get("in_reply_to_id") == reply["root_id"]
+        and c["user"]["login"] == login
+        and c["body"].strip() == reply["body"]
+        for c in comments
+    )
+
+
+def post_replies(args, replies: list[dict], login: str) -> int:
+    existing = review_comments(args.repo, args.pr)
+    pending = [r for r in replies if not reply_landed(r, existing, login)]
+    if len(pending) < len(replies):
+        print(f"{len(replies) - len(pending)} of {len(replies)} replies already posted")
+    for reply in pending:
+        p = gh_post_json(
+            f"/repos/{args.repo}/pulls/{args.pr}/comments/{reply['root_id']}/replies",
+            {"body": reply["body"]},
+        )
+        if p.returncode == 0:
+            print(f"{reply['rid']}  {json.loads(p.stdout)['html_url']}")
+            continue
+        if reply_landed(reply, review_comments(args.repo, args.pr), login):
+            print(f"{reply['rid']}  request failed but the reply landed, continuing")
+            continue
+        print(
+            f"stopped at {reply['rid']}:\n{p.stderr.strip()}\n"
+            "Nothing after it was posted, the review included. Run post again to resume.",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
 def check(comments: list[dict], allowed: dict[str, set[int]]) -> list[str]:
     """Return a human-readable problem per bad anchor; empty list means good."""
     problems = []
@@ -218,7 +324,11 @@ def post_single(
     print(f"request failed:\n{p.stderr.strip()}", file=sys.stderr)
     print("\nchecking whether it landed anyway...", file=sys.stderr)
     known = {r["id"] for r in prior}
-    landed = [r for r in reviews_by(args.repo, args.pr, login) if r["id"] not in known]
+    landed = [
+        r
+        for r in reviews_by(args.repo, args.pr, login)
+        if r["id"] not in known and not is_reply_carrier(r)
+    ]
     if landed:
         print(f"it did: review {landed[-1]['id']} ({landed[-1]['state']}).")
         print(landed[-1]["html_url"])
@@ -307,10 +417,14 @@ def post_chunked(
 
 def cmd_validate(args) -> int:
     event, body, comments = parse_payload(args.payload)
+    replies = parse_replies(args.payload)
     problems = check(comments, commentable_lines(args.repo, args.pr))
+    if replies:
+        problems += check_replies(replies, review_comments(args.repo, args.pr))
     print(f"event:       {event}")
     print(f"review body: {len(body)} chars")
     print(f"comments:    {len(comments)}")
+    print(f"replies:     {len(replies)}")
     if len(comments) > CHUNK_SIZE:
         print(
             f"             more than {CHUNK_SIZE}, so post will attach them in chunks"
@@ -321,13 +435,17 @@ def cmd_validate(args) -> int:
             print(f"  {p}")
         print("\nFix these before posting; one bad anchor rejects the whole review.")
         return 1
-    print("\nall anchors inside a diff hunk, no leftover markup -- ready to post")
+    print("\nall anchors inside a diff hunk, reply targets are thread roots, no leftover markup")
+    print("-- ready to post")
     return 0
 
 
 def cmd_post(args) -> int:
     event, body, comments = parse_payload(args.payload)
+    replies = parse_replies(args.payload)
     problems = check(comments, commentable_lines(args.repo, args.pr))
+    if replies:
+        problems += check_replies(replies, review_comments(args.repo, args.pr))
     if problems:
         print("refusing to post, validate first:")
         for p in problems:
@@ -351,7 +469,7 @@ def cmd_post(args) -> int:
 
     prior = reviews_by(args.repo, args.pr, login)
     pending = next((r for r in prior if r["state"] == "PENDING"), None)
-    submitted = [r for r in prior if r["state"] != "PENDING"]
+    submitted = [r for r in prior if r["state"] != "PENDING" and not is_reply_carrier(r)]
     if pending is None and submitted and not args.allow_duplicate:
         raise SystemExit(
             f"{login} already has review {submitted[-1]['id']} "
@@ -359,6 +477,11 @@ def cmd_post(args) -> int:
             f"on #{args.pr}. Pass --allow-duplicate only if a second review is "
             "genuinely intended."
         )
+
+    if replies:
+        if post_replies(args, replies, login):
+            return 1
+        prior = reviews_by(args.repo, args.pr, login)
 
     sha = pr_view["headRefOid"]
     if pending is not None or len(comments) > CHUNK_SIZE:

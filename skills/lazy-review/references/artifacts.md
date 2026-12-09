@@ -82,6 +82,12 @@ Event: APPROVE
 |---|---|---|---|
 | C01 | `path/to/file.py` | 581 | what to do ... |
 
+## Thread replies
+
+| id | in_reply_to | comment |
+|---|---|---|
+| R01 | 4829693866 (file.py:70, C17) | re-review reply in an earlier thread ... |
+
 ## Design calls
 
 | D01 | body | - | premise ask, posts unless cut ... |
@@ -92,12 +98,16 @@ Event: APPROVE
 | H01 | `path/to/file.py` | 90 | taste comment awaiting the user ... |
 ```
 
-Only rows under `## Inline comments` are posted, and the body is only what sits
-in the `## Review body` blockquote. Design calls take `D` ids and held comments
+Only rows under `## Inline comments` and `## Thread replies` are posted, and the
+body is only what sits in the `## Review body` blockquote. In a re-review, new
+comments take `N` ids in place of `C`, and replies take `R` ids. A reply's second
+cell starts with the id of the thread's root comment, from the earlier round's
+threads on the PR. Text after that id is a note for the user and is not read.
+Design calls take `D` ids and held comments
 take `H` ids, each in their own section. A Design call whose path is `body` is
 review-body text. When the user clears a row or does not cut it, move it into
-the inline-comments table with the next `C` id, or into the body blockquote. Ids run without gaps, and every
-finding in `02_findings.md` ends with a disposition: the `C` or `H` id it became,
+the inline-comments table with the next `C` (or `N`) id, or into the body blockquote. Ids run without gaps, and every
+finding in `02_findings.md` ends with a disposition: the `C`, `N`, `R` or `H` id it became,
 or `dropped` with a reason. A finding that disappears between the findings note
 and the payload with no disposition is a bookkeeping failure, and a blocker
 dropped that way leaves the event arguing for a change nobody asked for.

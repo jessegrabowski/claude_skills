@@ -114,7 +114,10 @@ A second round reviews what changed and what the first round asked for. Read the
 earlier round's `02_findings.md` and payload, and the threads on the PR. For each
 earlier comment, check the code at the new head: an author reply that says "done"
 is a claim, and some of those claims turn out false. A thread whose fix was not
-made gets a reply in that thread, not a new comment.
+made gets a reply in that thread, not a new comment. Replies go in the payload's
+`## Thread replies` table with `R` ids, each naming the thread's root comment id,
+and this round's new comments take `N` ids so neither collides with round one's
+`C` ids.
 
 New comments in a re-review are limited to blockers, regressions the fixes
 introduced, earlier findings that turned out wrong, and Tier 0 findings. Run
@@ -765,9 +768,11 @@ when you are confident the draft is right.
 Anchors must be validated before posting, and a 502 from this endpoint does not
 mean the review failed -- retrying blind double-posts every comment. Both are
 handled by `scripts/review_payload.py`, which also takes the event and the body
-from the payload and splits large reviews into chunks; `references/posting.md`
-has the commands and the traps. When the user changes the event, the body or the
-set of comments at post time, edit the payload and post it, so the note records
+from the payload, splits large reviews into chunks, and posts the thread replies
+before the review, skipping any already on their thread; `references/posting.md`
+has the commands and the traps. Show the replies with the draft, since they notify
+the author like the review does. When the user changes the event, the body, the
+set of comments or the replies at post time, edit the payload and post it, so the note records
 what went out. The commonest validation failure is a path shortened to its
 basename somewhere in the notes and copied forward; anchors are repo-relative.
 

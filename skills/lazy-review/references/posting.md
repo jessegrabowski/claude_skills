@@ -42,6 +42,15 @@ a re-review's new comments. The script names any such row it found elsewhere in
 the note, so a held comment the user cleared has to be moved into that section
 first.
 
+A re-review's replies go under `## Thread replies`, one row per reply:
+`| R01 | <root comment id> (<path:line>, <round-one id>) | reply |`. Text after the
+id in the second cell is ignored. `validate` checks that each id is a thread's root
+comment, since GitHub rejects a reply to a reply. `post` sends the replies before
+the review and skips any reply already on its thread with the same body, so a rerun
+after a failure resumes. GitHub files each reply under an empty COMMENTED review,
+and the duplicate-review guard ignores those, so posted replies alone never need
+`--allow-duplicate`.
+
 Three things the script handles that are easy to get wrong by hand.
 
 **Large reviews go up in chunks.** More than 30 comments in one request trips
