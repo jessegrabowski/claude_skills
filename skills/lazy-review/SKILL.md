@@ -127,6 +127,10 @@ right. The first round's nits
 and taste do not come back in new words. In the reviews this skill learned from,
 second-round drafts of 8, 15 and 16 comments were posted as 4, 3 and 1.
 
+A re-review limits what posts, never what gets verified. The comps warmup and
+Phases 1.5 and 2 still run, on the code that changed since the earlier round and
+on every line a new comment anchors to.
+
 When this round's remedy differs from the one the first round asked for, say so
 in the comment ("reverses the earlier ask for `None`: drop the option instead").
 An author who followed round one's advice and is told the opposite with no
