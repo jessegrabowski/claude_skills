@@ -357,6 +357,19 @@ verified before the review, or it gets dropped. It does not get downgraded into 
 question -- a question is for what the code cannot answer, not for a hunch you ran
 out of time to check.
 
+A finding is confirmed only when two reads are done. First, the chain runs to the
+final consumer of the output: the engine that executes a target, the ledger that
+books a number, or the downstream repo that reads a field. What a function returns
+is not what happens, so stopping at the producer leaves the finding suspected.
+Second, the flagged line is traced to the commit that introduced it, with
+`git log -L` or that commit's diff. A remedy that reverses a deliberate commit says
+so in the comment.
+
+A claim about another repo is checked against the module and version the PR's own
+consumer imports. A sibling that shares the interface (another version of the same
+model family, another implementation of the same protocol) is not evidence for the
+one the PR uses.
+
 This applies to Tiers 1 to 4. A Tier 0 finding that code reading cannot settle,
 such as whether a model is identified or whether a consumer will ever exist, is
 posted as a question that carries its evidence (Phase 6). Every other suspected
