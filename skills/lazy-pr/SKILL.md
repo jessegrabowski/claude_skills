@@ -128,6 +128,20 @@ Skip the technical-report register. If a phrase would sound stilted said out lou
 
 Plain register is not permission to be cute. Never soften a real technical consequence with diminishing or jokey framing -- "one wrinkle", "small gotcha", "fun catch", "worth noting though". And never signpost a hazard instead of stating it -- "worth a close look", "the interesting bit", "keep an eye on", "one thing to watch", "heads up". That phrasing promises significance and makes the reviewer go find it; name the hazard directly, so they read the consequence before they read the diff. A caveat that changes behavior, breaks an invariant, or needs the reviewer's decision is stated flatly as what it is. If it's important enough to include, it's important enough to say straight.
 
+## Labels
+
+Propose labels with every draft, chosen from the labels the repo already has. Never invent a label, and never create one without being asked.
+
+Read what exists before choosing: `gh label list --limit 200` for the names and their descriptions, and the labels on the last ten or so merged PRs (`gh pr list --state merged --limit 10 --json number,title,labels`) to see how the owner actually applies them. If a script in the repo reads labels -- release notes, changelog generation, CI gating, auto-merge -- read it, because it turns a label into behavior. A release-notes script that files PRs under headings by label makes the choice of category label decide where the PR appears, and often what an unlabeled PR falls into.
+
+Pick honestly, against what the diff does:
+
+- A category label (feature, bug, docs, breaking) says what kind of change this is. Use the feature label only for a capability that did not exist before. A tweak to existing behavior, a style change, or a refactor is not a feature. A fix that rides along in a larger PR can carry the bug label, but say which label decides the heading when the PR carries more than one.
+- Area labels (the package, subsystem, or surface touched) follow from the files in the diff. Add each one the change touches in a way a reviewer of that area would care about, not every directory a file sits in.
+- Leave a category off when none fits. Say where that files the PR, so the user can decide.
+
+Show the labels in the draft as one line, `Labels: a, b, c`, with a short reason for any category label that is not obvious from the title. Apply them with `--label` on `gh pr create`, or `gh pr edit <n> --add-label` after the fact, and only with the same go-ahead that opens the PR. Labels are visible to everyone watching the repo, so they are part of the public action.
+
 ## Commits
 
 Commit messages follow `split-and-commit`: imperative mood, one line, <= 79 chars, matching repo conventions. No Claude attribution anywhere -- no `Co-Authored-By: Claude...`, no `Generated with...`, in commits or in the PR body. If a commit already carries attribution from an earlier turn and hasn't been pushed, offer to rewrite it; don't rewrite published history on your own.
@@ -145,13 +159,13 @@ Commit messages follow `split-and-commit`: imperative mood, one line, <= 79 char
 The flow:
 
 1. Confirm the gate above is satisfied and the working tree is clean.
-2. Check the base branch (`gh repo view --json defaultBranchRef`) and the commits that will ship (`git log <base>..HEAD --oneline`).
-3. Show the user the complete draft exactly as it will appear: title, base branch, commit list, and the rendered body -- preceded by the one-sentence version and why the body goes past it. Ask whether to open it, or whether they want changes.
+2. Check the base branch (`gh repo view --json defaultBranchRef`), the commits that will ship (`git log <base>..HEAD --oneline`), and the repo's labels (see *Labels*).
+3. Show the user the complete draft exactly as it will appear: title, base branch, labels, commit list, and the rendered body -- preceded by the one-sentence version and why the body goes past it. Ask whether to open it, or whether they want changes.
 4. Wait for an explicit go-ahead ("open it", "yes", "ship it", or similar). Silence, a question, or a tweak means don't publish yet -- revise and show the draft again.
 5. Only then push, and run:
 
    ```
-   gh pr create --base <base> --title "<title>" --body-file <file>
+   gh pr create --base <base> --title "<title>" --label "<a>,<b>" --body-file <file>
    ```
 
    Write the body to a file with the Write tool and pass `--body-file` so newlines and code fences survive. Add `--draft` if the user asked for a draft PR. Run `git push -u origin <branch>` and `gh pr create` as two separate Bash calls, never chained with `&&` or combined with a heredoc. Permission allow rules match only single commands, so a chain falls through to the auto mode classifier and gets blocked.
