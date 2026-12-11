@@ -195,7 +195,7 @@ Show figures as matplotlib PNGs, never as HTML artifacts.
 
 ## Long-Running Jobs
 
-Run fits and backfills in a named tmux window with output going straight to the pane: no `tee`, no `grep`, no redirection, and progress bars left on. Read output with `tmux capture-pane`. Give expensive loops a progress bar.
+Run fits and backfills in the tmux session `claude`, in one window per project named after the repo (`gEconpy`, `climate-risk`). Before starting a job, reuse that window if its pane is at a shell prompt (`#{pane_current_command}` is `zsh`), and run `clear` first. Open a second window `<repo>-2` only when the first is busy with a running job. Output goes straight to the pane: no `tee`, no `grep`, no redirection, and progress bars left on. Read output with `tmux capture-pane`. Give expensive loops a progress bar. Closing a window whose job has finished and been reported is cleanup, which needs no go-ahead.
 
 Never kill, interrupt, or restart a run without my go-ahead, including runs you started. Report the diagnosis and a recommendation, then wait. Stop drivers that own remote clusters with SIGINT so their cleanup runs. Never kill processes by port.
 
