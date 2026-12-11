@@ -32,7 +32,7 @@ python <skill>/scripts/review_payload.py post \
 ```
 
 The event is the payload's `Event:` line, and the body is its blockquote, which
-may be empty when the event is `APPROVE`. When the user changes either at post
+may be empty for any event. When the user changes either at post
 time, edit the payload and post it. Never fall back to a raw `gh api` call to
 get an empty body or a different event, because the note then stops matching
 what was posted.

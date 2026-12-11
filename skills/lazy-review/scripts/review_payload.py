@@ -122,8 +122,6 @@ def parse_payload(path: str) -> tuple[str, str, list[dict]]:
         elif line.strip() == ">":
             body_lines.append("")
     body = "\n".join(body_lines).strip()
-    if not body and event != "APPROVE":
-        raise SystemExit(f"{path}: an empty review body is only accepted with APPROVE")
 
     comments = []
     seen = set()
